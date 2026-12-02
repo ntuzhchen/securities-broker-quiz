@@ -605,6 +605,7 @@
     dom.noteSaveStatus.textContent = '';
     dom.noteTextarea.value = hasNote ? noteObj.text : '';
     dom.noteToggleBtn.classList.toggle('has-note', hasNote);
+    dom.noteToggleBtn.classList.toggle('is-open', hasNote);
     dom.btnDeleteNote.style.display = hasNote ? 'inline-flex' : 'none';
     // 若已有筆記則自動展開方便查看；無筆記則先收合保持畫面簡潔
     dom.noteBox.style.display = hasNote ? 'flex' : 'none';
@@ -614,7 +615,9 @@
     if (!currentQuestion) return;
     const isHidden = dom.noteBox.style.display === 'none' || !dom.noteBox.style.display;
     dom.noteBox.style.display = isHidden ? 'flex' : 'none';
+    dom.noteToggleBtn.classList.toggle('is-open', isHidden);
     if (isHidden) {
+      dom.noteBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       dom.noteTextarea.focus();
     }
   }

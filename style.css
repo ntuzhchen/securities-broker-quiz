@@ -490,7 +490,8 @@ body {
   color: #92400e;
 }
 
-.note-toggle-btn.has-note {
+.note-toggle-btn.has-note,
+.note-toggle-btn.is-open {
   background: var(--warning-light);
   border-color: var(--warning);
   color: #92400e;
