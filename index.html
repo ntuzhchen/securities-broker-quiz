@@ -20,6 +20,11 @@
           <p class="app-subtitle">114年重點整理＋試題演練・全書 1,352 題收錄</p>
         </div>
         <div class="user-panel">
+          <button id="notes-list-btn" class="user-chip notes-chip" title="檢視與匯出所有題目筆記">
+            <span>📝</span>
+            <span>筆記</span>
+            <span id="header-notes-count" class="chip-count">0</span>
+          </button>
           <button id="user-btn" class="user-chip" title="切換帳號或重置進度">
             <span class="user-avatar">👤</span>
             <span id="active-user-name" class="user-name">circle</span>
@@ -94,6 +99,9 @@
             <button class="segment-btn" data-mode="wrong">
               錯題複習 <span class="badge-dot" id="wrong-badge-count">0</span>
             </button>
+            <button class="segment-btn" data-mode="notes">
+              筆記/待修 <span class="badge-dot note-dot" id="notes-badge-count">0</span>
+            </button>
           </div>
 
           <div class="segmented-control" id="order-selector">
@@ -115,6 +123,10 @@
             <span class="meta-tag tag-source" id="q-meta-source">章節精選</span>
           </div>
           <div class="quiz-index-status">
+            <button id="note-toggle-btn" class="note-toggle-btn" title="新增或編輯題目筆記/回報問題">
+              <span id="note-toggle-icon">📝</span>
+              <span class="note-toggle-label">筆記</span>
+            </button>
             <button id="bookmark-btn" class="bookmark-btn" title="標記收藏/加入錯題本">
               <span id="bookmark-icon">⭐</span>
             </button>
@@ -147,6 +159,25 @@
               <span class="field-label">千華名師詳解與法規解析：</span>
               <p class="field-text" id="exp-text"></p>
             </div>
+          </div>
+        </div>
+
+        <!-- 題目筆記 / 問題回報區塊 -->
+        <div class="note-card" id="note-box" style="display: none;">
+          <div class="note-card-header">
+            <span class="note-card-title">📝 題目筆記 / 問題標記 <span id="note-qid-label" class="note-qid-label">#1</span></span>
+            <span class="note-save-status" id="note-save-status"></span>
+          </div>
+          <div class="note-quick-tags" id="note-quick-tags">
+            <button type="button" class="quick-tag-btn" data-tag="答案有誤">答案有誤</button>
+            <button type="button" class="quick-tag-btn" data-tag="題目缺字/錯字">題目缺字/錯字</button>
+            <button type="button" class="quick-tag-btn" data-tag="選項有誤">選項有誤</button>
+            <button type="button" class="quick-tag-btn" data-tag="解析有誤">解析有誤</button>
+          </div>
+          <textarea id="note-textarea" class="note-textarea" rows="2" placeholder="記錄題目問題或個人筆記（例如：答案應為 C、題幹少了後半段...）"></textarea>
+          <div class="note-card-actions">
+            <button type="button" id="btn-delete-note" class="btn-sm danger" style="display: none;">刪除筆記</button>
+            <button type="button" id="btn-save-note" class="btn-sm primary">儲存筆記</button>
           </div>
         </div>
 
@@ -228,6 +259,28 @@
           <h4>進度重置</h4>
           <p class="field-hint">重置將清空目前使用者的所有作答歷史、正確率與錯題本資料。</p>
           <button id="btn-reset-progress" class="btn-sm danger">清空目前使用者進度</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 筆記總覽與匯出 Modal -->
+  <div class="modal-overlay" id="notes-modal" style="display: none;">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>📝 題目筆記 / 待修正清單 (<span id="notes-modal-count">0</span>)</h3>
+        <button class="modal-close" id="notes-modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="field-hint">累積一批有問題的題目後，可點選「複製全部」或「下載 JSON」，之後就能一次批量修正題庫。</p>
+        <div class="notes-export-actions">
+          <button type="button" id="btn-copy-notes" class="btn-sm primary">📋 複製全部筆記</button>
+          <button type="button" id="btn-download-notes" class="btn-sm secondary">⬇️ 下載 JSON</button>
+          <button type="button" id="btn-clear-notes" class="btn-sm danger">清空全部</button>
+        </div>
+        <div id="notes-export-feedback" class="note-save-status" style="display: none;"></div>
+        <div id="notes-list-container" class="notes-list-container">
+          <!-- 由 JS 動態生成筆記列表 -->
         </div>
       </div>
     </div>

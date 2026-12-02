@@ -136,6 +136,29 @@ body {
 .user-panel {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.notes-chip {
+  background: var(--warning-light);
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.notes-chip:hover {
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+
+.chip-count {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #f59e0b;
+  color: #fff;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-full);
 }
 
 .user-chip {
@@ -378,6 +401,10 @@ body {
   border-radius: var(--radius-full);
 }
 
+.badge-dot.note-dot {
+  background: var(--warning);
+}
+
 /* =========================================================
    主題目作答卡片 (Quiz Card)
    ========================================================= */
@@ -440,6 +467,33 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.note-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.note-toggle-btn:hover {
+  background: var(--warning-light);
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.note-toggle-btn.has-note {
+  background: var(--warning-light);
+  border-color: var(--warning);
+  color: #92400e;
 }
 
 .bookmark-btn {
@@ -653,6 +707,187 @@ body {
   padding: 0.85rem 1rem;
   border-radius: var(--radius-sm);
   border: 1px solid #e2e8f0;
+}
+
+/* =========================================================
+   題目筆記 / 問題回報卡片 (Note Card)
+   ========================================================= */
+.note-card {
+  background: var(--warning-light);
+  border: 1px solid #fde68a;
+  border-left: 5px solid var(--warning);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  animation: fadeIn 0.2s ease forwards;
+}
+
+.note-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.note-card-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #92400e;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.note-qid-label {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background: rgba(245, 158, 11, 0.18);
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm);
+}
+
+.note-save-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--success-dark);
+}
+
+.note-quick-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.quick-tag-btn {
+  padding: 0.22rem 0.6rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: #ffffff;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.quick-tag-btn:hover {
+  background: #fef3c7;
+}
+
+.note-textarea {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #fcd34d;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-main);
+  background: #ffffff;
+  resize: vertical;
+  outline: none;
+}
+
+.note-textarea:focus {
+  border-color: var(--warning);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+}
+
+.note-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.btn-sm.secondary {
+  background: var(--bg-muted);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+.btn-sm.secondary:hover {
+  background: #e2e8f0;
+}
+
+.modal-dialog.modal-lg {
+  max-width: 640px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-dialog.modal-lg .modal-body {
+  overflow-y: auto;
+}
+
+.notes-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.notes-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.note-list-item {
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.8rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  text-align: left;
+}
+
+.note-list-item:hover {
+  border-color: var(--warning);
+  background: var(--warning-light);
+}
+
+.note-list-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.note-list-q {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.note-list-text {
+  font-size: 0.85rem;
+  color: #92400e;
+  background: #ffffff;
+  border-left: 3px solid var(--warning);
+  padding: 0.35rem 0.6rem;
+  border-radius: 4px;
+  white-space: pre-wrap;
+}
+
+.notes-empty-msg {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 2rem 1rem;
+  font-size: 0.92rem;
 }
 
 /* 底部操作按鈕列 */

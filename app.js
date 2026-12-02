@@ -33,6 +33,8 @@
     // 頂部
     activeUserName: document.getElementById('active-user-name'),
     userBtn: document.getElementById('user-btn'),
+    notesListBtn: document.getElementById('notes-list-btn'),
+    headerNotesCount: document.getElementById('header-notes-count'),
     statAnswered: document.getElementById('stat-answered'),
     statProgressBar: document.getElementById('stat-progress-bar'),
     statAccuracy: document.getElementById('stat-accuracy'),
@@ -55,6 +57,7 @@
     modeSelector: document.getElementById('mode-selector'),
     orderSelector: document.getElementById('order-selector'),
     wrongBadgeCount: document.getElementById('wrong-badge-count'),
+    notesBadgeCount: document.getElementById('notes-badge-count'),
 
     // 題目卡片
     quizCard: document.getElementById('quiz-card'),
@@ -62,10 +65,21 @@
     qMetaChapter: document.getElementById('q-meta-chapter'),
     qMetaSource: document.getElementById('q-meta-source'),
     qIndexInfo: document.getElementById('q-index-info'),
+    noteToggleBtn: document.getElementById('note-toggle-btn'),
+    noteToggleIcon: document.getElementById('note-toggle-icon'),
     bookmarkBtn: document.getElementById('bookmark-btn'),
     bookmarkIcon: document.getElementById('bookmark-icon'),
     qText: document.getElementById('q-text'),
     optionsList: document.getElementById('options-list'),
+
+    // 題目筆記
+    noteBox: document.getElementById('note-box'),
+    noteQidLabel: document.getElementById('note-qid-label'),
+    noteSaveStatus: document.getElementById('note-save-status'),
+    noteQuickTags: document.getElementById('note-quick-tags'),
+    noteTextarea: document.getElementById('note-textarea'),
+    btnSaveNote: document.getElementById('btn-save-note'),
+    btnDeleteNote: document.getElementById('btn-delete-note'),
 
     // 詳解
     explanationBox: document.getElementById('explanation-box'),
@@ -98,7 +112,17 @@
     modalStatWrong: document.getElementById('modal-stat-wrong'),
     modalStatStreak: document.getElementById('modal-stat-streak'),
     modalStatWrongBank: document.getElementById('modal-stat-wrong-bank'),
-    btnResetProgress: document.getElementById('btn-reset-progress')
+    btnResetProgress: document.getElementById('btn-reset-progress'),
+
+    // 筆記總覽 Modal
+    notesModal: document.getElementById('notes-modal'),
+    notesModalCloseBtn: document.getElementById('notes-modal-close-btn'),
+    notesModalCount: document.getElementById('notes-modal-count'),
+    btnCopyNotes: document.getElementById('btn-copy-notes'),
+    btnDownloadNotes: document.getElementById('btn-download-notes'),
+    btnClearNotes: document.getElementById('btn-clear-notes'),
+    notesExportFeedback: document.getElementById('notes-export-feedback'),
+    notesListContainer: document.getElementById('notes-list-container')
   };
 
   // =========================================================
@@ -131,6 +155,7 @@
       answers: {},        // { [questionId]: { choice: 1-4, isCorrect: bool, time: number } }
       wrongQuestions: [], // [questionId, ...] 錯題清單
       bookmarks: [],      // [questionId, ...] 收藏清單
+      notes: {},          // { [questionId]: { text: string, updatedAt: number } }
       totalAnswered: 0,
       totalCorrect: 0,
       totalWrong: 0,
@@ -142,6 +167,9 @@
   function getUserData() {
     if (!userStore[activeUser]) {
       userStore[activeUser] = createEmptyUserData();
+    }
+    if (!userStore[activeUser].notes) {
+      userStore[activeUser].notes = {};
     }
     return userStore[activeUser];
   }
@@ -227,6 +255,7 @@
   function applyFilters(preserveCurrent = false) {
     const uData = getUserData();
     const wrongSet = new Set(uData.wrongQuestions || []);
+    const notesMap = uData.notes || {};
 
     filteredQuestions = allQuestions.filter(q => {
       // 1. 大篇章過濾
@@ -237,19 +266,17 @@
       if (currentFilterChapter !== 'ALL' && q.chapter !== currentFilterChapter) {
         return false;
       }
-      // 3. 錯題模式過濾
+      // 3. 模式過濾 (錯題 / 筆記)
       if (currentMode === 'wrong' && !wrongSet.has(q.id)) {
+        return false;
+      }
+      if (currentMode === 'notes' && !(notesMap[q.id] && notesMap[q.id].text)) {
         return false;
       }
       return true;
     });
 
-    // 更新錯題紅點徽章
-    const totalWrongsInCat = allQuestions.filter(q => {
-      if (currentFilterCategory !== 'ALL' && q.level !== currentFilterCategory) return false;
-      return wrongSet.has(q.id);
-    }).length;
-    dom.wrongBadgeCount.textContent = totalWrongsInCat;
+    updateNoteAndWrongBadges();
 
     if (filteredQuestions.length === 0) {
       showEmptyState();
@@ -267,12 +294,40 @@
     }
   }
 
+  function updateNoteAndWrongBadges() {
+    const uData = getUserData();
+    const wrongSet = new Set(uData.wrongQuestions || []);
+    const notesMap = uData.notes || {};
+
+    let totalWrongsInCat = 0;
+    let totalNotesInCat = 0;
+    let totalNotesAll = 0;
+
+    for (const q of allQuestions) {
+      const hasNote = Boolean(notesMap[q.id] && notesMap[q.id].text);
+      if (hasNote) totalNotesAll++;
+
+      if (currentFilterCategory === 'ALL' || q.level === currentFilterCategory) {
+        if (wrongSet.has(q.id)) totalWrongsInCat++;
+        if (hasNote) totalNotesInCat++;
+      }
+    }
+
+    dom.wrongBadgeCount.textContent = totalWrongsInCat;
+    dom.notesBadgeCount.textContent = totalNotesInCat;
+    dom.headerNotesCount.textContent = totalNotesAll;
+  }
+
   function showEmptyState() {
     dom.quizCard.style.display = 'none';
     dom.emptyState.style.display = 'flex';
     if (currentMode === 'wrong') {
       dom.emptyTitle.textContent = '🎉 太棒了！此分類下沒有錯題';
       dom.emptyDesc.textContent = '您已完全掌握目前分類的所有題目，或尚未有答錯紀錄。';
+      dom.emptyBackBtn.textContent = '切換至全部題庫練習';
+    } else if (currentMode === 'notes') {
+      dom.emptyTitle.textContent = '📝 此分類下目前沒有筆記';
+      dom.emptyDesc.textContent = '在練習題目時點擊右上角「📝 筆記」，即可標記有問題或想記錄的題目。';
       dom.emptyBackBtn.textContent = '切換至全部題庫練習';
     } else {
       dom.emptyTitle.textContent = '沒有找到符合條件的題目';
@@ -383,6 +438,9 @@
     if (existingAns) {
       dom.btnToggleExp.style.display = 'inline-flex';
     }
+
+    // 載入此題筆記狀態
+    renderQuestionNoteState(q);
   }
 
   function updateIndexBadge() {
@@ -530,13 +588,243 @@
     saveUserData();
     updateTopStats();
 
-    // 更新錯題紅點
-    const wrongSet = new Set(uData.wrongQuestions);
-    const totalWrongsInCat = allQuestions.filter(q => {
-      if (currentFilterCategory !== 'ALL' && q.level !== currentFilterCategory) return false;
-      return wrongSet.has(q.id);
-    }).length;
-    dom.wrongBadgeCount.textContent = totalWrongsInCat;
+    // 更新錯題與筆記徽章
+    updateNoteAndWrongBadges();
+  }
+
+  // =========================================================
+  // 題目筆記 / 問題回報功能
+  // =========================================================
+  function renderQuestionNoteState(q) {
+    if (!q) return;
+    const uData = getUserData();
+    const noteObj = (uData.notes || {})[q.id];
+    const hasNote = Boolean(noteObj && noteObj.text);
+
+    dom.noteQidLabel.textContent = `#${q.id}`;
+    dom.noteSaveStatus.textContent = '';
+    dom.noteTextarea.value = hasNote ? noteObj.text : '';
+    dom.noteToggleBtn.classList.toggle('has-note', hasNote);
+    dom.btnDeleteNote.style.display = hasNote ? 'inline-flex' : 'none';
+    // 若已有筆記則自動展開方便查看；無筆記則先收合保持畫面簡潔
+    dom.noteBox.style.display = hasNote ? 'flex' : 'none';
+  }
+
+  function toggleNoteBox() {
+    if (!currentQuestion) return;
+    const isHidden = dom.noteBox.style.display === 'none' || !dom.noteBox.style.display;
+    dom.noteBox.style.display = isHidden ? 'flex' : 'none';
+    if (isHidden) {
+      dom.noteTextarea.focus();
+    }
+  }
+
+  function saveCurrentNote() {
+    if (!currentQuestion) return;
+    const text = dom.noteTextarea.value.trim();
+    const uData = getUserData();
+    if (!uData.notes) uData.notes = {};
+
+    if (!text) {
+      delete uData.notes[currentQuestion.id];
+      dom.noteToggleBtn.classList.remove('has-note');
+      dom.btnDeleteNote.style.display = 'none';
+      dom.noteSaveStatus.textContent = '已清除空白筆記';
+    } else {
+      uData.notes[currentQuestion.id] = {
+        text: text,
+        updatedAt: Date.now()
+      };
+      dom.noteToggleBtn.classList.add('has-note');
+      dom.btnDeleteNote.style.display = 'inline-flex';
+      dom.noteSaveStatus.textContent = '已儲存 ✓';
+    }
+
+    saveUserData();
+    updateNoteAndWrongBadges();
+
+    if (currentMode === 'notes' && !text) {
+      applyFilters();
+    }
+  }
+
+  function deleteCurrentNote() {
+    if (!currentQuestion) return;
+    const uData = getUserData();
+    if (uData.notes && uData.notes[currentQuestion.id]) {
+      delete uData.notes[currentQuestion.id];
+      saveUserData();
+    }
+    dom.noteTextarea.value = '';
+    dom.noteToggleBtn.classList.remove('has-note');
+    dom.btnDeleteNote.style.display = 'none';
+    dom.noteSaveStatus.textContent = '已刪除';
+    updateNoteAndWrongBadges();
+
+    if (currentMode === 'notes') {
+      applyFilters();
+    }
+  }
+
+  function getNotedQuestionsList() {
+    const uData = getUserData();
+    const notesMap = uData.notes || {};
+    const items = [];
+
+    for (const q of allQuestions) {
+      const noteObj = notesMap[q.id];
+      if (noteObj && noteObj.text) {
+        items.push({
+          id: q.id,
+          level: q.level,
+          chapter: q.chapter,
+          source: q.source,
+          question: q.question,
+          options: q.options,
+          answer: q.answer,
+          explanation: q.explanation,
+          note: noteObj.text,
+          updatedAt: noteObj.updatedAt || 0
+        });
+      }
+    }
+
+    items.sort((a, b) => b.updatedAt - a.updatedAt);
+    return items;
+  }
+
+  function openNotesModal() {
+    const items = getNotedQuestionsList();
+    dom.notesModalCount.textContent = items.length;
+    dom.notesExportFeedback.style.display = 'none';
+    dom.notesListContainer.innerHTML = '';
+
+    if (items.length === 0) {
+      dom.notesListContainer.innerHTML = '<div class="notes-empty-msg">目前還沒有任何題目筆記。遇到有問題的題目時，可點擊題目卡片右上角的「📝 筆記」記錄下來。</div>';
+    } else {
+      items.forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'note-list-item';
+        card.innerHTML = `
+          <div class="note-list-meta">
+            <span>#${item.id} · ${escapeHtml(item.level)} · ${escapeHtml(item.chapter)}</span>
+            <span>點擊跳至題目 →</span>
+          </div>
+          <div class="note-list-q">${escapeHtml(item.question)}</div>
+          <div class="note-list-text">${escapeHtml(item.note)}</div>
+        `;
+        card.addEventListener('click', () => jumpToQuestionById(item.id));
+        dom.notesListContainer.appendChild(card);
+      });
+    }
+
+    dom.notesModal.style.display = 'flex';
+  }
+
+  function closeNotesModal() {
+    dom.notesModal.style.display = 'none';
+  }
+
+  function jumpToQuestionById(qid) {
+    const target = allQuestions.find(q => q.id === qid);
+    if (!target) return;
+
+    // 重置篩選到全部，確保題目一定可顯示
+    currentFilterCategory = 'ALL';
+    currentFilterChapter = 'ALL';
+    currentMode = 'all';
+
+    dom.categoryTabs.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.category === 'ALL');
+    });
+    buildChapterDropdown();
+    dom.modeSelector.querySelectorAll('.segment-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === 'all');
+    });
+
+    filteredQuestions = allQuestions.slice();
+    updateNoteAndWrongBadges();
+    hideEmptyState();
+
+    currentSeqIndex = Math.max(0, filteredQuestions.findIndex(q => q.id === qid));
+    currentQuestion = target;
+    renderQuestion(currentQuestion);
+    closeNotesModal();
+  }
+
+  async function copyAllNotes() {
+    const items = getNotedQuestionsList();
+    if (items.length === 0) {
+      showExportFeedback('目前沒有可複製的筆記');
+      return;
+    }
+
+    const lines = items.map(item => {
+      const ansLetter = OPTION_LETTERS[(item.answer || 1) - 1] || 'A';
+      return [
+        `[ID #${item.id}] (${item.level} / ${item.chapter})`,
+        `筆記：${item.note}`,
+        `題目：${item.question}`,
+        `選項：${item.options.map((o, i) => `(${OPTION_LETTERS[i]}) ${o}`).join(' ')}`,
+        `目前答案：(${ansLetter})`,
+        '---'
+      ].join('\n');
+    });
+
+    const payload = `證券商業務員題庫 待修正/筆記清單（共 ${items.length} 題）：\n\n` + lines.join('\n');
+
+    try {
+      await navigator.clipboard.writeText(payload);
+      showExportFeedback(`已複製 ${items.length} 題筆記到剪貼簿 ✓`);
+    } catch (err) {
+      // Clipboard fallback
+      const tmp = document.createElement('textarea');
+      tmp.value = payload;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand('copy');
+      document.body.removeChild(tmp);
+      showExportFeedback(`已複製 ${items.length} 題筆記到剪貼簿 ✓`);
+    }
+  }
+
+  function downloadNotesJson() {
+    const items = getNotedQuestionsList();
+    if (items.length === 0) {
+      showExportFeedback('目前沒有可下載的筆記');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    a.href = url;
+    a.download = `securities-broker-notes-${dateStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showExportFeedback(`已下載 ${items.length} 題 JSON ✓`);
+  }
+
+  function clearAllNotes() {
+    const items = getNotedQuestionsList();
+    if (items.length === 0) return;
+    if (!confirm(`確定要清空全部 ${items.length} 筆筆記嗎？此動作無法復原。`)) return;
+
+    const uData = getUserData();
+    uData.notes = {};
+    saveUserData();
+    updateNoteAndWrongBadges();
+    if (currentQuestion) renderQuestionNoteState(currentQuestion);
+    if (currentMode === 'notes') applyFilters();
+    openNotesModal();
+  }
+
+  function showExportFeedback(msg) {
+    dom.notesExportFeedback.textContent = msg;
+    dom.notesExportFeedback.style.display = 'block';
   }
 
   // =========================================================
@@ -603,6 +891,31 @@
     // 星號收藏
     dom.bookmarkBtn.addEventListener('click', toggleBookmark);
 
+    // 題目筆記事件
+    dom.noteToggleBtn.addEventListener('click', toggleNoteBox);
+    dom.btnSaveNote.addEventListener('click', saveCurrentNote);
+    dom.btnDeleteNote.addEventListener('click', deleteCurrentNote);
+    dom.noteQuickTags.addEventListener('click', (e) => {
+      const btn = e.target.closest('.quick-tag-btn');
+      if (!btn) return;
+      const tag = btn.dataset.tag;
+      const cur = dom.noteTextarea.value.trim();
+      if (!cur.includes(tag)) {
+        dom.noteTextarea.value = cur ? `${cur}；${tag}` : tag;
+      }
+      dom.noteTextarea.focus();
+    });
+
+    // 筆記總覽 Modal
+    dom.notesListBtn.addEventListener('click', openNotesModal);
+    dom.notesModalCloseBtn.addEventListener('click', closeNotesModal);
+    dom.notesModal.addEventListener('click', (e) => {
+      if (e.target === dom.notesModal) closeNotesModal();
+    });
+    dom.btnCopyNotes.addEventListener('click', copyAllNotes);
+    dom.btnDownloadNotes.addEventListener('click', downloadNotesJson);
+    dom.btnClearNotes.addEventListener('click', clearAllNotes);
+
     // 空狀態返回按鈕
     dom.emptyBackBtn.addEventListener('click', () => {
       currentMode = 'all';
@@ -630,6 +943,7 @@
         updateUserDisplay();
         updateTopStats();
         applyFilters(true);
+        if (currentQuestion) renderQuestionNoteState(currentQuestion);
         closeUserModal();
       }
     });
